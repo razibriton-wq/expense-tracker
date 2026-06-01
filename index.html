@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expense Tracker</title>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161a24;
+    --surface2: #1e2333;
+    --border: #2a2f42;
+    --accent: #f0c040;
+    --accent2: #3ecfcf;
+    --danger: #ff5a5a;
+    --success: #4ecb71;
+    --text: #e8eaf2;
+    --muted: #7a809a;
+    --income-color: #4ecb71;
+    --expense-color: #ff5a5a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', 'Courier New', monospace;
+    min-height: 100vh;
+    padding: 0 0 60px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  header h1 {
+    font-family: 'Syne', 'Segoe UI', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  header h1 span { color: var(--accent); }
+
+  .month-nav {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .month-nav button {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: background 0.2s, border-color 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .month-nav button:hover { background: var(--border); border-color: var(--accent); }
+
+  #monthLabel {
+    font-family: 'Syne', 'Segoe UI', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    min-width: 160px;
+    text-align: center;
+    color: var(--accent);
+  }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 1200px; margin: 0 auto; padding: 36px 24px; }
+
+  /* ── SUMMARY CARDS ── */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 36px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 28px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+
+  .card.income::before { background: var(--income-color); }
+  .card.expenses::before { background: var(--expense-color); }
+  .card.balance::before { background: var(--accent); }
+
+  .card-label {
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .card-amount {
+    font-family: 'Syne', 'Segoe UI', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+  }
+
+  .card.income .card-amount { color: var(--income-color); }
+  .card.expenses .card-amount { color: var(--expense-color); }
+  .card.balance .card-amount { color: var(--accent); }
+
+  .card-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* ── EARNINGS SECTION ── */
+  .section-title {
+    font-family: 'Syne', 'Segoe UI', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .dot.green { background: var(--income-color); }
+  .dot.red { background: var(--expense-color); }
+  .dot.yellow { background: var(--accent); }
+
+  .income-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 28px;
+  }
+
+  .income-categories {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+
+  .income-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+
+  .income-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .income-card-title {
+    font-family: 'Syne', 'Segoe UI', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .inc-total {
+    font-family: 'Syne', 'Segoe UI', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--income-color);
+  }
+
+  /* ── INCOME ROWS ── */
+  .income-rows { display: flex; flex-direction: column; gap: 8px; }
+
+  .income-row {
+    display: grid;
+    grid-template-columns: 160px 1fr 36px;
+    gap: 8px;
+    align-items: center;
+    animation: fadeIn 0.2s ease;
+  }
+
+  /* ── EXPENSE GRID ── */
+  .expense-categories {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+
+  .expense-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+  }
+
+  .expense-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .expense-card-title {
+    font-family: 'Syne', 'Segoe UI', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .cat-icon { font-size: 1.1rem; }
+
+  .cat-total {
+    font-family: 'Syne', 'Segoe UI', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--accent2);
+  }
+
+  .expense-rows { display: flex; flex-direction: column; gap: 8px; }
+
+  .expense-row {
+    display: grid;
+    grid-template-columns: 160px 1fr 36px;
+    gap: 8px;
+    align-items: center;
+    animation: fadeIn 0.2s ease;
+  }
+
+  /* ── INPUTS ── */
+  input[type="text"], input[type="number"] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    padding: 8px 12px;
+    width: 100%;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  input[type="text"]:focus, input[type="number"]:focus {
+    border-color: var(--accent);
+  }
+
+  input[type="number"] { text-align: right; }
+
+  input::placeholder { color: var(--muted); }
+
+  /* ── BUTTONS ── */
+  .btn-add {
+    background: transparent;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    padding: 8px 14px;
+    width: 100%;
+    margin-top: 10px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn-add:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-del {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.9rem;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .btn-del:hover { background: rgba(255,90,90,0.12); color: var(--danger); border-color: var(--danger); }
+
+  /* ── COMPARISON TABLE ── */
+  .comparison-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 28px;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+
+  thead th {
+    font-family: 'Syne', 'Segoe UI', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  thead th:not(:first-child) { text-align: right; }
+
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+  tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(42,47,66,0.5);
+  }
+
+  tbody td:not(:first-child) { text-align: right; }
+
+  .positive { color: var(--income-color); }
+  .negative { color: var(--expense-color); }
+
+  tfoot td {
+    padding: 12px 14px;
+    font-family: 'Syne', 'Segoe UI', sans-serif;
+    font-weight: 700;
+    border-top: 1px solid var(--border);
+  }
+
+  tfoot td:not(:first-child) { text-align: right; }
+
+  /* ── NOTES ── */
+  .notes-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+  }
+
+  textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    padding: 12px;
+    width: 100%;
+    min-height: 90px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  textarea:focus { border-color: var(--accent); }
+
+  /* ── STICKY SUMMARY BAR ── */
+  .header-summary {
+    display: flex;
+    gap: 10px;
+  }
+
+  .hs-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 18px;
+    text-align: center;
+    min-width: 130px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hs-card::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .hs-card.hs-income::before   { background: var(--income-color); }
+  .hs-card.hs-expenses::before { background: var(--expense-color); }
+  .hs-card.hs-balance::before  { background: var(--accent); }
+
+  .hs-label {
+    font-size: 0.6rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+
+  .hs-amount {
+    font-family: 'Syne', 'Segoe UI', sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+  }
+
+  .hs-card.hs-income .hs-amount   { color: var(--income-color); }
+  .hs-card.hs-expenses .hs-amount { color: var(--expense-color); }
+  .hs-card.hs-balance .hs-amount  { color: var(--accent); }
+
+  /* ── FILE BUTTONS ── */
+  .file-btns {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-file {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 7px 14px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .btn-save {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+  }
+
+  .btn-save:hover { background: #f5cc55; }
+
+  .btn-load {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--text);
+  }
+
+  .btn-load:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    padding: 10px 22px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s;
+    z-index: 9999;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ── YEARLY BAR ── */
+  .yearly-bar {
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 40px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: flex-end;
+    position: sticky;
+    top: 73px;
+    z-index: 99;
+  }
+
+  .yearly-label {
+    font-family: 'Syne', 'Segoe UI', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-right: 4px;
+  }
+
+  .yb-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-family: 'Syne', 'Segoe UI', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .yb-chip .yb-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .yb-chip.yb-inc .yb-dot  { background: var(--income-color); }
+  .yb-chip.yb-exp .yb-dot  { background: var(--expense-color); }
+  .yb-chip.yb-bal .yb-dot  { background: var(--accent); }
+
+  .yb-chip.yb-inc  { color: var(--income-color); }
+  .yb-chip.yb-exp  { color: var(--expense-color); }
+  .yb-chip.yb-bal  { color: var(--accent); }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    header { padding: 14px 16px; flex-wrap: wrap; gap: 10px; }
+    .header-summary { order: 3; width: 100%; justify-content: center; }
+    .hs-card { flex: 1; min-width: 90px; }
+    .expense-categories { grid-template-columns: 1fr; }
+    .income-categories { grid-template-columns: 1fr; }
+    .container { padding: 20px 14px; }
+    .income-row { grid-template-columns: 1fr 130px 36px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💰 Expense <span>Tracker</span></h1>
+  <div class="month-nav">
+    <button onclick="changeMonth(-1)">&#8592;</button>
+    <div id="monthLabel"></div>
+    <button onclick="changeMonth(1)">&#8594;</button>
+  </div>
+  <div class="header-summary">
+    <div class="hs-card hs-income">
+      <div class="hs-label">Income</div>
+      <div class="hs-amount" id="summaryIncome">৳0.00</div>
+    </div>
+    <div class="hs-card hs-expenses">
+      <div class="hs-label">Expenses</div>
+      <div class="hs-amount" id="summaryExpenses">৳0.00</div>
+    </div>
+    <div class="hs-card hs-balance">
+      <div class="hs-label">Balance</div>
+      <div class="hs-amount" id="summaryBalance">৳0.00</div>
+    </div>
+  </div>
+
+</header>
+<div class="toast" id="toast"></div>
+
+<div class="yearly-bar">
+  <span class="yearly-label" id="yearlyTitle">2025 Total</span>
+  <div class="yb-chip yb-inc"><span class="yb-dot"></span> <span id="yearlyIncome">৳0.00</span></div>
+  <div class="yb-chip yb-exp"><span class="yb-dot"></span> <span id="yearlyExpenses">৳0.00</span></div>
+  <div class="yb-chip yb-bal"><span class="yb-dot"></span> <span id="yearlyBalance">৳0.00</span></div>
+</div>
+
+<div class="container">
+
+  <!-- INCOME SECTION -->
+  <div class="income-section">
+    <div class="section-title" style="margin-bottom:18px;"><span class="dot green"></span> Income / Earnings</div>
+    <div class="income-categories" id="incomeCategories"></div>
+  </div>
+
+  <!-- EXPENSE CATEGORIES -->
+  <div class="section-title" style="margin-bottom:18px;"><span class="dot red"></span> Expenses by Category</div>
+  <div class="expense-categories" id="expenseCategories"></div>
+
+  <!-- COMPARISON TABLE -->
+  <div class="comparison-section">
+    <div class="section-title" style="margin-bottom:18px;"><span class="dot yellow"></span> Month-over-Month Comparison</div>
+    <table id="comparisonTable">
+      <thead>
+        <tr id="compHead"></tr>
+      </thead>
+      <tbody id="compBody"></tbody>
+      <tfoot id="compFoot"></tfoot>
+    </table>
+  </div>
+
+  <!-- NOTES -->
+  <div class="notes-section">
+    <div class="section-title" style="margin-bottom:14px;"><span class="dot yellow"></span> Monthly Notes</div>
+    <textarea id="monthNotes" placeholder="Add any notes for this month..."></textarea>
+  </div>
+
+</div>
+
+<script>
+const MONTHS = ['January','February','March','April','May','June',
+                'July','August','September','October','November','December'];
+
+const INCOME_CATS = [
+  { id:'salary',  icon:'💼', label:'Salary' },
+  { id:'gift',    icon:'🎁', label:'Gift' },
+  { id:'lottery', icon:'🎰', label:'Lottery / Bonus' },
+];
+
+const CATEGORIES = [
+  { id:'housing',       icon:'🏠', label:'Housing & Rent' },
+  { id:'food',          icon:'🍔', label:'Food & Groceries' },
+  { id:'transport',     icon:'🚗', label:'Transport' },
+  { id:'utilities',     icon:'💡', label:'Utilities & Bills' },
+  { id:'health',        icon:'🏥', label:'Health & Medical' },
+  { id:'entertainment', icon:'🎬', label:'Entertainment' },
+  { id:'clothing',      icon:'👗', label:'Clothing & Shopping' },
+  { id:'savings',       icon:'🏦', label:'Savings & Investments' },
+  { id:'education',     icon:'📚', label:'Education' },
+  { id:'personal',      icon:'✨', label:'Personal Care' },
+  { id:'travel',        icon:'✈️', label:'Travel' },
+  { id:'wife',          icon:'👩', label:'Wife' },
+  { id:'son',           icon:'👦', label:'Son' },
+  { id:'daughter',      icon:'👧', label:'Daughter' },
+  { id:'misc',          icon:'📦', label:'Miscellaneous' },
+];
+
+let currentYear, currentMonth;
+let data = {};
+
+// ── HELPERS ──────────────────────────────────────────────────
+function key()  { return monthKey(currentYear, currentMonth); }
+function monthKey(y, m) { return y + '-' + String(m + 1).padStart(2, '0'); }
+function num(v) { return parseFloat(v) || 0; }
+function fmt(n) { return '৳' + num(n).toLocaleString('en-BD', { minimumFractionDigits:2, maximumFractionDigits:2 }); }
+
+function getMonth(k) {
+  if (!data[k]) {
+    data[k] = { incomeCats:{}, categories:{}, notes:'' };
+    INCOME_CATS.forEach(c  => { data[k].incomeCats[c.id] = []; });
+    CATEGORIES.forEach(c   => { data[k].categories[c.id] = []; });
+  }
+  // ensure keys exist for any newly-added categories
+  INCOME_CATS.forEach(c => { if (!data[k].incomeCats[c.id]) data[k].incomeCats[c.id] = []; });
+  CATEGORIES.forEach(c  => { if (!data[k].categories[c.id])  data[k].categories[c.id] = []; });
+  return data[k];
+}
+
+// ── PERSIST ──────────────────────────────────────────────────
+function sanitise(d) {
+  Object.values(d).forEach(mo => {
+    [mo.incomeCats, mo.categories].forEach(group => {
+      if (!group) return;
+      Object.values(group).forEach(rows => {
+        if (Array.isArray(rows)) rows.forEach(r => { r.amount = num(r.amount); });
+      });
+    });
+  });
+  return d;
+}
+
+function save() {
+  const notes = document.getElementById('monthNotes');
+  if (notes) getMonth(key()).notes = notes.value;
+  if (window.electronAPI) {
+    window.electronAPI.saveData(data);
+  } else {
+    localStorage.setItem('xpTracker', JSON.stringify(data));
+  }
+}
+
+async function load() {
+  if (window.electronAPI) {
+    const d = await window.electronAPI.loadData();
+    if (d) { data = sanitise(d); }
+  } else {
+    const raw = localStorage.getItem('xpTracker');
+    if (!raw) return;
+    try { data = sanitise(JSON.parse(raw)); } catch(e) { data = {}; }
+  }
+}
+
+// ── TOTALS ───────────────────────────────────────────────────
+function incomeTotal(k) {
+  const mo = data[k];
+  if (!mo || !mo.incomeCats) return 0;
+  return INCOME_CATS.reduce((s, c) => {
+    return s + (mo.incomeCats[c.id] || []).reduce((ss, r) => ss + num(r.amount), 0);
+  }, 0);
+}
+
+function expensesTotal(k) {
+  const mo = data[k];
+  if (!mo || !mo.categories) return 0;
+  return CATEGORIES.reduce((s, c) => {
+    return s + (mo.categories[c.id] || []).reduce((ss, r) => ss + num(r.amount), 0);
+  }, 0);
+}
+
+// ── SUMMARY ──────────────────────────────────────────────────
+function updateSummary() {
+  const k = key();
+  const inc = incomeTotal(k);
+  const exp = expensesTotal(k);
+  const bal = inc - exp;
+
+  document.getElementById('summaryIncome').textContent   = fmt(inc);
+  document.getElementById('summaryExpenses').textContent = fmt(exp);
+  const balEl = document.getElementById('summaryBalance');
+  balEl.textContent = fmt(bal);
+  balEl.style.color = bal >= 0 ? 'var(--income-color)' : 'var(--expense-color)';
+
+  // yearly
+  let yInc = 0, yExp = 0;
+  for (let m = 0; m < 12; m++) {
+    yInc += incomeTotal(monthKey(currentYear, m));
+    yExp += expensesTotal(monthKey(currentYear, m));
+  }
+  const yBal = yInc - yExp;
+  document.getElementById('yearlyTitle').textContent    = currentYear + ' Total';
+  document.getElementById('yearlyIncome').textContent   = fmt(yInc);
+  document.getElementById('yearlyExpenses').textContent = fmt(yExp);
+  const yBalEl = document.getElementById('yearlyBalance');
+  yBalEl.textContent = fmt(yBal);
+  const yChip = yBalEl.closest('.yb-chip');
+  const col = yBal >= 0 ? 'var(--income-color)' : 'var(--expense-color)';
+  yChip.style.color = col;
+  yChip.querySelector('.yb-dot').style.background = col;
+
+  renderComparison();
+}
+
+// ── INCOME CARDS ─────────────────────────────────────────────
+function buildIncomeRow(catId, idx) {
+  const mo   = getMonth(key());
+  const item = mo.incomeCats[catId][idx];
+
+  const row      = document.createElement('div');
+  row.className  = 'income-row';
+
+  const amtInput       = document.createElement('input');
+  amtInput.type        = 'number';
+  amtInput.placeholder = 'Amount (৳)';
+  amtInput.min         = '0';
+  amtInput.step        = '0.01';
+  amtInput.value       = item.amount || '';
+  amtInput.oninput     = function() {
+    getMonth(key()).incomeCats[catId][idx].amount = num(this.value);
+    refreshIncomeTotal(catId);
+    updateSummary();
+    save();
+  };
+
+  const descInput       = document.createElement('input');
+  descInput.type        = 'text';
+  descInput.placeholder = 'Note (optional)';
+  descInput.value       = item.desc || '';
+  descInput.oninput     = function() {
+    getMonth(key()).incomeCats[catId][idx].desc = this.value;
+    save();
+  };
+
+  const del         = document.createElement('button');
+  del.className     = 'btn-del';
+  del.textContent   = '✕';
+  del.onclick       = function() {
+    getMonth(key()).incomeCats[catId].splice(idx, 1);
+    renderIncomeCard(catId);
+    updateSummary();
+    save();
+  };
+
+  row.appendChild(amtInput);
+  row.appendChild(descInput);
+  row.appendChild(del);
+  return row;
+}
+
+function refreshIncomeTotal(catId) {
+  const rows  = getMonth(key()).incomeCats[catId];
+  const total = rows.reduce((s, r) => s + num(r.amount), 0);
+  const card  = document.getElementById('inc-' + catId);
+  if (card) card.querySelector('.inc-total').textContent = fmt(total);
+}
+
+function renderIncomeCard(catId) {
+  const card = document.getElementById('inc-' + catId);
+  if (!card) return;
+  const rows    = getMonth(key()).incomeCats[catId];
+  const rowsDiv = card.querySelector('.income-rows');
+  rowsDiv.innerHTML = '';
+  rows.forEach((_, idx) => rowsDiv.appendChild(buildIncomeRow(catId, idx)));
+  refreshIncomeTotal(catId);
+}
+
+// ── EXPENSE CARDS ────────────────────────────────────────────
+function buildExpenseRow(catId, idx) {
+  const mo   = getMonth(key());
+  const item = mo.categories[catId][idx];
+
+  const row     = document.createElement('div');
+  row.className = 'expense-row';
+
+  const amtInput       = document.createElement('input');
+  amtInput.type        = 'number';
+  amtInput.placeholder = 'Amount (৳)';
+  amtInput.min         = '0';
+  amtInput.step        = '0.01';
+  amtInput.value       = item.amount || '';
+  amtInput.oninput     = function() {
+    getMonth(key()).categories[catId][idx].amount = num(this.value);
+    refreshExpenseTotal(catId);
+    updateSummary();
+    save();
+  };
+
+  const descInput       = document.createElement('input');
+  descInput.type        = 'text';
+  descInput.placeholder = 'Description';
+  descInput.value       = item.desc || '';
+  descInput.oninput     = function() {
+    getMonth(key()).categories[catId][idx].desc = this.value;
+    save();
+  };
+
+  const del       = document.createElement('button');
+  del.className   = 'btn-del';
+  del.textContent = '✕';
+  del.onclick     = function() {
+    getMonth(key()).categories[catId].splice(idx, 1);
+    renderCategoryCard(catId);
+    updateSummary();
+    save();
+  };
+
+  row.appendChild(amtInput);
+  row.appendChild(descInput);
+  row.appendChild(del);
+  return row;
+}
+
+function refreshExpenseTotal(catId) {
+  const rows  = getMonth(key()).categories[catId];
+  const total = rows.reduce((s, r) => s + num(r.amount), 0);
+  const card  = document.getElementById('cat-' + catId);
+  if (card) card.querySelector('.cat-total').textContent = fmt(total);
+}
+
+function renderCategoryCard(catId) {
+  const card = document.getElementById('cat-' + catId);
+  if (!card) return;
+  const rows    = getMonth(key()).categories[catId];
+  const rowsDiv = card.querySelector('.expense-rows');
+  rowsDiv.innerHTML = '';
+  rows.forEach((_, idx) => rowsDiv.appendChild(buildExpenseRow(catId, idx)));
+  refreshExpenseTotal(catId);
+}
+
+// ── ADD ROW ──────────────────────────────────────────────────
+function addIncomeRow(catId) {
+  getMonth(key()).incomeCats[catId].push({ desc:'', amount:0 });
+  renderIncomeCard(catId);
+  // focus the new amount input
+  const card = document.getElementById('inc-' + catId);
+  if (card) {
+    const inputs = card.querySelectorAll('.income-row input[type=number]');
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  }
+  updateSummary();
+  save();
+}
+
+function addExpenseRow(catId) {
+  getMonth(key()).categories[catId].push({ desc:'', amount:0 });
+  renderCategoryCard(catId);
+  const card = document.getElementById('cat-' + catId);
+  if (card) {
+    const inputs = card.querySelectorAll('.expense-row input[type=number]');
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  }
+  updateSummary();
+  save();
+}
+
+// ── COMPARISON TABLE ─────────────────────────────────────────
+function renderComparison() {
+  const months = [];
+  let y = currentYear, m = currentMonth;
+  for (let i = 0; i < 6; i++) {
+    months.unshift({ y, m, k: monthKey(y, m) });
+    if (--m < 0) { m = 11; y--; }
+  }
+
+  document.getElementById('compHead').innerHTML =
+    '<th>Category</th>' + months.map(mo => `<th>${MONTHS[mo.m].slice(0,3)} ${mo.y}</th>`).join('');
+
+  const body = document.getElementById('compBody');
+  body.innerHTML = '';
+
+  // income header row
+  const incRow = document.createElement('tr');
+  incRow.innerHTML = '<td style="color:var(--income-color);font-weight:600">↑ Total Income</td>' +
+    months.map(mo => `<td class="positive">${fmt(incomeTotal(mo.k))}</td>`).join('');
+  body.appendChild(incRow);
+
+  // income sub rows
+  INCOME_CATS.forEach(ic => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td style="padding-left:28px;color:var(--muted)">${ic.icon} ${ic.label}</td>` +
+      months.map(mo => {
+        const v = (data[mo.k]?.incomeCats?.[ic.id] || []).reduce((s,r)=>s+num(r.amount),0);
+        return `<td style="color:var(--income-color);opacity:0.75">${v > 0 ? fmt(v) : '<span style="color:var(--border)">—</span>'}</td>`;
+      }).join('');
+    body.appendChild(tr);
+  });
+
+  // expense rows
+  CATEGORIES.forEach(cat => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${cat.icon} ${cat.label}</td>` +
+      months.map(mo => {
+        const v = (data[mo.k]?.categories?.[cat.id] || []).reduce((s,r)=>s+num(r.amount),0);
+        return `<td>${v > 0 ? fmt(v) : '<span style="color:var(--border)">—</span>'}</td>`;
+      }).join('');
+    body.appendChild(tr);
+  });
+
+  // footer
+  const foot = document.getElementById('compFoot');
+  foot.innerHTML = '<tr><td style="color:var(--muted)">Total Expenses</td>' +
+    months.map(mo => `<td class="negative">${fmt(expensesTotal(mo.k))}</td>`).join('') + '</tr>' +
+    '<tr><td style="color:var(--accent)">Net Balance</td>' +
+    months.map(mo => {
+      const bal = incomeTotal(mo.k) - expensesTotal(mo.k);
+      return `<td class="${bal >= 0 ? 'positive' : 'negative'}">${fmt(bal)}</td>`;
+    }).join('') + '</tr>';
+}
+
+// ── NAVIGATION ───────────────────────────────────────────────
+function changeMonth(dir) {
+  save();
+  currentMonth += dir;
+  if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+  if (currentMonth < 0)  { currentMonth = 11; currentYear--; }
+  render();
+}
+
+// ── RENDER ───────────────────────────────────────────────────
+function render() {
+  const k  = key();
+  const mo = getMonth(k);
+
+  document.getElementById('monthLabel').textContent = MONTHS[currentMonth] + ' ' + currentYear;
+
+  // income cards
+  const incGrid = document.getElementById('incomeCategories');
+  incGrid.innerHTML = '';
+  INCOME_CATS.forEach(ic => {
+    const card = document.createElement('div');
+    card.className = 'income-card';
+    card.id = 'inc-' + ic.id;
+    card.innerHTML =
+      '<div class="income-card-header">' +
+        '<div class="income-card-title"><span class="cat-icon">' + ic.icon + '</span> ' + ic.label + '</div>' +
+        '<div class="inc-total">৳0.00</div>' +
+      '</div>' +
+      '<div class="income-rows"></div>';
+    const btn = document.createElement('button');
+    btn.className = 'btn-add';
+    btn.textContent = '＋ Add Entry';
+    btn.onclick = (function(id){ return function(){ addIncomeRow(id); }; })(ic.id);
+    card.appendChild(btn);
+    incGrid.appendChild(card);
+    renderIncomeCard(ic.id);
+  });
+
+  // expense cards
+  const grid = document.getElementById('expenseCategories');
+  grid.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const card = document.createElement('div');
+    card.className = 'expense-card';
+    card.id = 'cat-' + cat.id;
+    card.innerHTML =
+      '<div class="expense-card-header">' +
+        '<div class="expense-card-title"><span class="cat-icon">' + cat.icon + '</span> ' + cat.label + '</div>' +
+        '<div class="cat-total">৳0.00</div>' +
+      '</div>' +
+      '<div class="expense-rows"></div>';
+    const btn = document.createElement('button');
+    btn.className = 'btn-add';
+    btn.textContent = '＋ Add Item';
+    btn.onclick = (function(id){ return function(){ addExpenseRow(id); }; })(cat.id);
+    card.appendChild(btn);
+    grid.appendChild(card);
+    renderCategoryCard(cat.id);
+  });
+
+  document.getElementById('monthNotes').value = mo.notes || '';
+  updateSummary();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── INIT ─────────────────────────────────────────────────────
+(async function() {
+  await load();
+  const now    = new Date();
+  currentYear  = now.getFullYear();
+  currentMonth = now.getMonth();
+  render();
+  showToast('✅ Data loaded');
+})();
+</script>
+</body>
+</html>
